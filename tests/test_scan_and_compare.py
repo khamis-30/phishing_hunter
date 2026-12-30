@@ -163,3 +163,12 @@ def test_cli_compare_names_and_pdf(tmp_path, capsys, monkeypatch):
     assert "nothbank.example" not in {f["domain"] for f in saved["findings"]}
     assert main(["names", "paywell.com", "--techniques", "tld", "--tlds", "net,org"]) == 0
     assert [line.split("\t")[0] for line in capsys.readouterr().out.splitlines()] == ["paywell.net", "paywell.org"]
+
+
+def test_a_registration_date_moves_only_when_the_name_was_registered_again():
+    from phish_hunter.compare import compare_finding
+    def finding(day):
+        return {"domain": "a.com", "score": 1, "level": "low", "registration": {"registered": day}}
+    assert compare_finding(finding("2026-01-01T23:59:00+00:00"), finding("2026-01-02T00:01:00+00:00")) == []
+    again = compare_finding(finding("2026-01-01"), finding("2026-06-01"))
+    assert [c["change"] for c in again] == ["registration"]

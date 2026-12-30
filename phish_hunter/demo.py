@@ -28,7 +28,7 @@ _CLONE = (_OFFICIAL.replace('action="/session"', 'action="https://collector.inva
 _FAN = """<html><head><title>North Bank Climbing Club</title></head><body><h1>Climb with us</h1>
 <p>We meet on the north bank of the river every Tuesday evening. New climbers are welcome.</p>
 </body></html>"""
-_PARKED = """<html><head><title>northbank-online</title></head><body>
+_PARKED = """<html><head><title>This domain is for sale</title></head><body>
 <p>This domain is for sale. Contact the owner to make an offer.</p></body></html>"""
 
 _PARCEL = """<html><head><title>Parcelway - Track your delivery</title>
@@ -59,8 +59,8 @@ _PARCEL_SITES = {
 }
 # What is different some weeks later.
 _LATER = {
-    "northbank-online.example": (_CLONE, None, 921, True, b"nb"),   # Parked name put to use.
-    "nortbank.example": (_PARKED, None, 33, False, b""),            # A page has appeared.
+    "northbank-online.example": (_CLONE, None, 900, True, b"nb"),   # Parked name put to use.
+    "nortbank.example": (_PARKED, None, 12, False, b""),            # A page has appeared.
     "n0rthbank.example": None,                                      # Taken down.
     "northbank-verify.example": (_CLONE, None, 1, True, b"nb"),     # Newly registered.
     "parcelway-pay.example": None,
@@ -83,7 +83,8 @@ class DemoNetwork:
         if phase > 1:
             self.sites = {k: v for k, v in {**self.sites, **_LATER}.items() if v}
             self.certs["northbank-verify.example"] = 1
-        self.sources = {"demo": SourceStatus("demo", "Built-in fictional data (no network used)", 1)}
+        self.sources = {"demo": SourceStatus("demo", "Built-in fictional data (no network used)", 1,
+                                             last_used=_ago(0))}
 
     def probe(self, host: str) -> DnsAnswer:
         if host not in self.sites:

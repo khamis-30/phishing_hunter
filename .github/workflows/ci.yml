@@ -1,0 +1,95 @@
+name: CI
+on:
+  push: { branches: [main] }
+  pull_request:
+  workflow_dispatch:
+
+permissions: { contents: read }
+concurrency: { group: "ci-${{ github.ref }}", cancel-in-progress: true }
+
+jobs:
+  engine:
+    name: Engine (Python ${{ matrix.python }}, ${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, python: "3.10" }
+          - { os: ubuntu-latest, python: "3.13" }
+          - { os: windows-latest, python: "3.13" }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: { python-version: "${{ matrix.python }}", cache: pip, cache-dependency-path: pyproject.toml }
+      - run: pip install -e ".[pdf,dev]"
+      - run: pytest --ignore=tests/platform
+      - name: Run the demo as a user would
+        run: phish-hunter demo --html demo.html --json demo.json --pdf demo.pdf
+
+  platform:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env: { POSTGRES_USER: phish, POSTGRES_PASSWORD: ci-only, POSTGRES_DB: phish_test }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U phish -d phish_test" --health-interval 2s --health-retries 20
+    env:
+      PH_TEST_DATABASE_URL: postgresql+psycopg://phish:ci-only@localhost:5432/phish_test
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.13", cache: pip, cache-dependency-path: pyproject.toml }
+      - run: pip install -e ".[platform,dev]"
+      - run: ruff check .
+      - run: pytest tests/platform
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: frontend } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: npm ci
+      - run: npm run format:check
+      - run: npm test
+      - run: npm run build
+      - run: npm audit --omit=dev --audit-level=high
+
+  stack:
+    name: Docker stack and browser test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - name: Start everything the way the README says
+        run: |
+          cp .env.example .env
+          docker compose up -d --build --wait --wait-timeout 180
+      - name: Drive the app in a browser
+        working-directory: frontend
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          npm run e2e
+      - name: The production settings are valid
+        run: PH_DOMAIN=example.com docker compose -f compose.yaml -f compose.prod.yaml config --quiet
+      - if: failure()
+        run: docker compose logs --tail 200
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with: { name: browser-test, path: frontend/test-results }
+
+  live:
+    name: Real providers (may fail when one is down)
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.13", cache: pip, cache-dependency-path: pyproject.toml }
+      - run: pip install -e ".[dev]"
+      - run: pytest -m live tests/test_live.py

@@ -192,7 +192,7 @@ def methodology(data: dict) -> list[str]:
 _CSS = """
 :root{--ink:#16202e;--dim:#566273;--line:#dfe4ea;--soft:#f5f7f9;--navy:#0f1a2b;--high:#b42318;--medium:#93600a;--low:#2f6b4a}
 *{box-sizing:border-box}body{margin:0;background:#fff;color:var(--ink);font:15px/1.55 "IBM Plex Sans",system-ui,sans-serif}
-header{background:var(--navy);color:#fff;padding:40px max(24px,calc(50vw - 480px))}header p{color:#b4c0d0;margin:4px 0 0}
+header{background:var(--navy);color:#fff;padding:40px max(24px,calc(50vw - 456px))}header p{color:#b4c0d0;margin:4px 0 0}
 .brand{font-weight:600;letter-spacing:.14em;font-size:13px}h1{font-size:30px;line-height:1.2;margin:20px 0 0}
 main{max-width:960px;margin:0 auto;padding:8px 24px 64px}h2{font-size:20px;margin:40px 0 12px}h3{font-size:15px;margin:20px 0 6px}
 table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:8px 12px 8px 0;border-bottom:1px solid var(--line);vertical-align:top}

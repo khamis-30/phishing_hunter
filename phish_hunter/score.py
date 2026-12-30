@@ -234,7 +234,8 @@ def assess(f: Finding, brand_domain: str, official: Page | None,
                 "Copied pages often keep links to the original's files.")
         if page.has_password:
             add("password", "collection", config.password, "asks for a password",
-                f"{page.password_fields or 1} password field(s) on the front page.")
+                "The front page has " + ("a password field." if page.password_fields < 2 else
+                                             f"{page.password_fields} password fields."))
             here = registrable(page.host)
             away = sorted(h for h in page.form_hosts if "." in h and registrable(h) not in mine | {here})
             if away:
@@ -253,7 +254,7 @@ def assess(f: Finding, brand_domain: str, official: Page | None,
                 "A script unpacks hidden text and runs it. The script was read, never run.")
         if page.hidden_frames:
             add("hidden-frame", "behaviour", config.hidden_frame, "contains an invisible frame",
-                f"{page.hidden_frames} hidden frame(s).")
+                f"Hidden frames on the page: {page.hidden_frames}.")
         if registrable(page.host) != registrable(f.domain):
             add("offsite", "behaviour", config.offsite_redirect, "redirects to another domain",
                 f"Visitors end up at {page.host}.")
@@ -270,7 +271,7 @@ def assess(f: Finding, brand_domain: str, official: Page | None,
         hits = f.reputation.get("malicious", 0) + f.reputation.get("suspicious", 0)
         if hits:
             add("vendors", "reputation", config.vendor_each * hits,
-                f"flagged by {hits} security vendor(s) on VirusTotal",
+                f"flagged by {hits} security vendor{'' if hits == 1 else 's'} on VirusTotal",
                 "Vendors can be wrong or copy each other, so this is capped.")
 
     total = sum(c.points for c in lines)

@@ -1,0 +1,25 @@
+# Adds automatic HTTPS: docker compose -f compose.yaml -f compose.prod.yaml up -d --build
+x-prod: &prod
+  PH_ENV: production
+  PH_PUBLIC_URL: https://${PH_DOMAIN:?Set PH_DOMAIN in .env}
+
+services:
+  migrate: { environment: *prod }
+  api: { environment: *prod }
+  worker: { environment: *prod }
+  web:
+    ports: !reset []
+    environment:
+      REAL_IP_FROM: 172.16.0.0/12 # Caddy, on Docker's own network.
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    command: caddy reverse-proxy --from ${PH_DOMAIN} --to web:8080
+    ports: ["80:80", "443:443", "443:443/udp"]
+    volumes: [caddy:/data]
+    networks: [web]
+    depends_on:
+      web: { condition: service_healthy }
+
+volumes:
+  caddy:

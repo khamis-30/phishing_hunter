@@ -39,6 +39,7 @@ SORTS = {"score": Domain.score, "domain": Domain.name, "brand": func.lower(Brand
 
 def _row(d: Domain) -> dict:
     return {"id": d.id, "domain": d.name, "unicode": d.unicode_name, "brand": {"id": d.brand.id, "name": d.brand.name},
+            "official_domain": d.brand.primary_domain,
             "score": d.score, "level": d.level, "confidence": d.confidence, "technique": d.technique,
             "source": d.source, "registered_at": d.registered_at, "certificate_at": d.certificate_at,
             "active": d.active, "dns_status": d.dns_status, "first_seen": d.first_seen, "last_seen": d.last_seen,
@@ -184,7 +185,6 @@ def show(domain_id: uuid.UUID, ctx: Viewer, observation: uuid.UUID | None = None
                        "page_checked": seen["page_checked"]}) if seen else []
     return {
         **_row(d), "registrable": d.registrable, "technique_detail": d.technique_detail,
-        "official_domain": d.brand.primary_domain,
         "idn": {"is_idn": idn.is_idn, "scripts": idn.scripts, "mixed_scripts": idn.mixed_scripts,
                 "confusables": idn.confusables, "reads_as": idn.reads_as},
         "observation": seen, "recommendations": steps,

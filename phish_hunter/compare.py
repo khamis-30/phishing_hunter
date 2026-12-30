@@ -1,6 +1,8 @@
 """What changed between two scans of the same brand. Works on the JSON form of a report."""
 from __future__ import annotations
 
+from datetime import date
+
 CHANGES = {
     "new": "Newly discovered",
     "reactivated": "Active again",
@@ -11,6 +13,11 @@ CHANGES = {
     "website": "Website changed",
     "registration": "Registration changed",
 }
+
+
+def _days_between(a: str, b: str) -> int:
+    """Sources round and shift the same date differently, so a day either way is not a change."""
+    return abs((date.fromisoformat(a[:10]) - date.fromisoformat(b[:10])).days)
 
 
 def _dns(f: dict) -> dict:
@@ -54,7 +61,7 @@ def compare_finding(old: dict, new: dict) -> list[dict]:
     if new.get("page_checked") and old.get("page_checked", a is not None) and a != b:
         changed("website", a, b)
     x, y = old.get("registration") or {}, new.get("registration") or {}
-    if x.get("registered") and y.get("registered") and x["registered"] != y["registered"]:
+    if x.get("registered") and y.get("registered") and _days_between(x["registered"], y["registered"]) > 2:
         changed("registration", {"registered": x["registered"]}, {"registered": y["registered"]})
     return out
 

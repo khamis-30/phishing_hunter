@@ -1,0 +1,66 @@
+@import "tailwindcss";
+@import "@fontsource-variable/ibm-plex-sans";
+@import "@fontsource/ibm-plex-mono/400.css";
+@import "@fontsource/ibm-plex-mono/500.css";
+
+/* Design tokens. Components use these names only, never raw colours. */
+@theme {
+  --font-sans: "IBM Plex Sans Variable", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+
+  --color-canvas: #0b1220;
+  --color-surface: #111a2b;
+  --color-raised: #18243a;
+  --color-line: #223049;
+  --color-line-strong: #34466a;
+
+  --color-ink: #e7ecf4;
+  --color-ink-dim: #a3b0c4;
+  --color-ink-faint: #8291a9;
+
+  --color-accent: #8fb8ea;
+  --color-accent-strong: #3f6fae;
+
+  /* Risk. Always shown with a word, never by colour alone. */
+  --color-high: #d94a5c;
+  --color-medium: #c99226;
+  --color-low: #2b9f86;
+  --color-high-ink: #f19aa1;
+  --color-medium-ink: #e6b75c;
+  --color-low-ink: #7fcabb;
+
+  --radius-card: 8px;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    background: var(--color-canvas);
+  }
+  body {
+    @apply bg-canvas text-ink font-sans text-sm antialiased;
+  }
+  button:not(:disabled),
+  [role="button"],
+  select {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
