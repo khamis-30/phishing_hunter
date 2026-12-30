@@ -1,20 +1,63 @@
 [build-system]
-requires = ["setuptools>=61"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "phish-hunter"
-version = "0.1.0"
-description = "Finds lookalike domains of a brand and scores how likely each one is to be phishing"
+dynamic = ["version"]
+description = "Brand protection and domain threat intelligence: finds lookalike domains, investigates them and explains the risk"
 readme = "README.md"
 requires-python = ">=3.10"
-dependencies = ["idna>=3.4"]
+dependencies = ["idna>=3.7", "publicsuffixlist>=1.0.2"]
 
 [project.optional-dependencies]
-dev = ["pytest>=7"]
+pdf = ["reportlab>=4.2"]
+platform = [
+    "phish-hunter[pdf]",
+    "alembic>=1.14",
+    "argon2-cffi>=23.1",
+    "email-validator>=2.2",
+    "fastapi>=0.115",
+    "psycopg[binary]>=3.2",
+    "pydantic-settings>=2.6",
+    "sqlalchemy>=2.1",
+    "uvicorn>=0.32",
+]
+dev = ["pytest>=8", "pytest-cov>=5", "httpx>=0.27", "pypdf>=5", "ruff>=0.8"]
 
 [project.scripts]
 phish-hunter = "phish_hunter.cli:main"
+phish-hunter-platform = "phish_platform.manage:main"
 
 [tool.setuptools]
-packages = ["phish_hunter"]
+packages = ["phish_hunter", "phish_platform", "phish_platform.api", "phish_platform.migrations", "phish_platform.migrations.versions"]
+
+[tool.setuptools.dynamic]
+version = { attr = "phish_hunter.__version__" }
+
+[tool.setuptools.package-data]
+phish_hunter = ["fonts/*"]
+phish_platform = ["alembic.ini", "migrations/script.py.mako"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-m 'not live'"
+markers = ["live: talks to real internet services; run with -m live"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "SIM", "RUF"]
+ignore = [
+    "RUF001", "RUF002", "RUF003", # Lookalike letters are the subject of this project.
+    "RUF012", # SQLAlchemy reads these class attributes.
+    "S110", "SIM105", # A failed optional lookup is skipped on purpose.
+    "B008", # FastAPI declares dependencies in defaults.
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S", "E501"]
+"phish_platform/migrations/**" = ["E501"]
+"phish_hunter/report*.py" = ["E501"] # Markup reads better unbroken.
