@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "phish-hunter"
+version = "0.1.0"
+description = "Finds lookalike domains of a brand and scores how likely each one is to be phishing"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["idna>=3.4"]
+
+[project.optional-dependencies]
+dev = ["pytest>=7"]
+
+[project.scripts]
+phish-hunter = "phish_hunter.cli:main"
+
+[tool.setuptools]
+packages = ["phish_hunter"]
