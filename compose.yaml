@@ -1,0 +1,101 @@
+# Runs everything on one machine: docker compose up --build
+name: phish-hunter
+
+x-app: &app
+  build: .
+  image: phish-hunter-app
+  restart: unless-stopped
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  environment: &env
+    PH_ENV: ${PH_ENV:-development}
+    PH_DATABASE_URL: postgresql+psycopg://phish:${POSTGRES_PASSWORD:?Copy .env.example to .env first}@db:5432/phish
+    PH_PUBLIC_URL: ${PH_PUBLIC_URL:-http://localhost:8080}
+    PH_ALLOW_REGISTRATION: ${PH_ALLOW_REGISTRATION:-true}
+    PH_SESSION_HOURS: ${PH_SESSION_HOURS:-12}
+    PH_WORKER_SCANS: ${PH_WORKER_SCANS:-2}
+    PH_VIRUSTOTAL_API_KEY: ${PH_VIRUSTOTAL_API_KEY:-}
+    PH_LOG_LEVEL: ${PH_LOG_LEVEL:-INFO}
+    # The API has no published port. Only the web container can reach it.
+    PH_TRUSTED_PROXIES: "*"
+  logging: &logging
+    driver: json-file
+    options: { max-size: 10m, max-file: "5" }
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: phish
+      POSTGRES_DB: phish
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Copy .env.example to .env first}
+    volumes: [db:/var/lib/postgresql/data]
+    networks: [data]
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U phish -d phish]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    logging: *logging
+
+  migrate:
+    <<: *app
+    restart: "no"
+    command: [phish-hunter-platform, migrate]
+    networks: [data]
+    depends_on:
+      db: { condition: service_healthy }
+
+  api:
+    <<: *app
+    networks: [data, web]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/api/health/ready', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
+
+  worker:
+    <<: *app
+    command: [phish-hunter-platform, worker]
+    networks: [data, outside]
+    stop_grace_period: 30s
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test: [CMD, phish-hunter-platform, health]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+
+  web:
+    build: { context: ., dockerfile: deploy/web.Dockerfile }
+    image: phish-hunter-web
+    restart: unless-stopped
+    ports: ["${PH_BIND:-127.0.0.1}:${PH_PORT:-8080}:8080"]
+    networks: [web]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    depends_on:
+      api: { condition: service_healthy }
+    healthcheck:
+      test: [CMD, wget, -qO-, "http://127.0.0.1:8080/"]
+      interval: 15s
+      timeout: 3s
+      retries: 5
+    logging: *logging
+
+networks:
+  data: { internal: true } # The database cannot be reached from, or reach, the internet.
+  web:
+  outside: # Only the worker visits suspicious sites.
+
+volumes:
+  db:

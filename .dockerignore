@@ -1,0 +1,12 @@
+**
+!phish_hunter
+!phish_platform
+!pyproject.toml
+!requirements.lock
+!README.md
+!frontend
+!deploy
+**/__pycache__
+frontend/node_modules
+frontend/dist
+**/.env*

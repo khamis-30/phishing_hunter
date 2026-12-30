@@ -7,8 +7,7 @@ import pytest
 from phish_hunter import report
 from phish_hunter.cli import main
 from phish_hunter.demo import TARGET, DemoNetwork
-from phish_hunter.domains import (classify, edit_distance, generate, normalise,
-                                  registrable, skeleton)
+from phish_hunter.domains import classify, edit_distance, generate, normalise, registrable, skeleton
 from phish_hunter.net import Blocked, Network
 from phish_hunter.page import parse, similarity
 from phish_hunter.scan import hunt
@@ -93,10 +92,10 @@ def test_owned_domains_are_left_out():
 
 def test_failures_become_warnings_not_clean_results():
     class Broken(DemoNetwork):
-        def resolve(self, host):
+        def probe(self, host):
             raise OSError("dns down")
 
-        def certificates(self, brand):
+        def ct_records(self, brand):
             raise OSError("crt down")
 
     result = hunt(TARGET, Broken())
@@ -182,7 +181,7 @@ def test_failed_age_lookups_are_reported_and_stop_early(monkeypatch):
     calls = []
 
     class NoAge(DemoNetwork):
-        def domain_age(self, domain):
+        def registration(self, domain):
             raise OSError("rdap down")
 
     assert any("Domain age is unknown" in w for w in hunt(TARGET, NoAge()).warnings)
@@ -198,7 +197,7 @@ def test_failed_age_lookups_are_reported_and_stop_early(monkeypatch):
     for _ in range(9):
         with pytest.raises(OSError):
             net.domain_age("a.com")
-    assert len(calls) == 5
+    assert len([c for c in calls if "/domain/" in c]) == 5
 
 
 def test_dns_answers(monkeypatch):
