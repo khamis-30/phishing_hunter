@@ -4,7 +4,7 @@ from __future__ import annotations
 import secrets
 import threading
 from collections.abc import Callable, Iterable
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import Future, ThreadPoolExecutor, as_completed, wait
 from dataclasses import dataclass, field
 
 from .domains import (
@@ -70,6 +70,20 @@ class _Progress:
         self.check()
         self._report(stage, 0, total)
 
+    def waiting(self, work):
+        """Do one slow request, but stop waiting for it as soon as the scan is cancelled."""
+        job: Future = Future()
+
+        def run():
+            try:
+                job.set_result(work())
+            except BaseException as exc:
+                job.set_exception(exc)
+        threading.Thread(target=run, daemon=True).start()
+        while not wait([job], timeout=0.5).done:
+            self.check()
+        return job.result()
+
     def each(self, pool: ThreadPoolExecutor, stage: str, work, items: list) -> list:
         """Run work on every item, reporting after each. Results keep the order of the items."""
         self.start(stage, len(items))
@@ -117,7 +131,7 @@ def hunt(target: str, net, *, use_ct: bool = True, fetch: bool = True, limit: in
     logged = {}
     if use_ct:
         try:
-            logged = net.ct_records(split_domain(domain)[0])
+            logged = steps.waiting(lambda: net.ct_records(split_domain(domain)[0]))
             ct_ok = True
         except (OSError, ValueError) as exc:
             result.warnings.append(f"Certificate logs were not searched: {exc}")

@@ -33,7 +33,7 @@ def render_pdf(data: dict, organisation: str = "", brand: str = "", detail_limit
         pdfmetrics.registerFontFamily("Body", normal="Body", bold="Bold", italic="Body", boldItalic="Bold")
     body, small = _style("body", 9), _style("small", 7.5)
     dim = _style("dim", 7.5, textColor=DIM)
-    h1 = _style("h1", 13, fontName="Bold", spaceBefore=14, spaceAfter=5, keepWithNext=1)
+    h1 = _style("h1", 13, fontName="Bold", spaceBefore=14, spaceAfter=5)
     h2 = _style("h2", 9.5, fontName="Bold", spaceBefore=6, spaceAfter=3)
     title = _style("title", 19, fontName="Bold", spaceAfter=2)
 
@@ -78,14 +78,13 @@ def render_pdf(data: dict, organisation: str = "", brand: str = "", detail_limit
              p(_shown(f["domain"]), small), p(f["technique"], small),
              p("unknown" if f["registered_days_ago"] is None else f"{f['registered_days_ago']} days ago", small),
              p(f["confidence"], small)] for f in found], [24, 74, 34, 26, 18]))
-        flow.append(p("Technical analysis", h1))
-        for f in found[:detail_limit]:
+        for i, f in enumerate(found[:detail_limit]):
             head = Paragraph(f'{escape(_shown(f["domain"]))} &nbsp; <font color="{TONE[f["level"]]}">'
                              f'{f["score"]} {f["level"]}</font>', h2)
             points = table([[p(f"{c['points']:+d}", small), p(c["label"], small), p(c["explanation"], dim),
                              p(c["kind"], dim)] for c in f["contributions"]], [12, 58, 88, 18], False)
             facts = table([[p(k, dim), p(v, small)] for k, v in technical_facts(f)], [36, 140], False)
-            flow += [KeepTogether([head, points]), Spacer(1, 3), facts,
+            flow += [KeepTogether([*([] if i else [p("Technical analysis", h1)]), head, points]), Spacer(1, 3), facts,
                      p(f"Confidence: {f['confidence']} ({f['confidence_value']}% of the evidence was available).", small)]
             flow += [p(f"• {s}", small) for s in recommend(f)] + [Spacer(1, 8)]
         if len(found) > detail_limit:

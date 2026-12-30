@@ -172,3 +172,22 @@ def test_a_registration_date_moves_only_when_the_name_was_registered_again():
     assert compare_finding(finding("2026-01-01T23:59:00+00:00"), finding("2026-01-02T00:01:00+00:00")) == []
     again = compare_finding(finding("2026-01-01"), finding("2026-06-01"))
     assert [c["change"] for c in again] == ["registration"]
+
+
+def test_cancel_does_not_wait_for_a_slow_source():
+    import threading
+    import time
+
+    from phish_hunter.demo import DemoNetwork
+    release, asked = threading.Event(), threading.Event()
+
+    class Slow(DemoNetwork):
+        def ct_records(self, brand):
+            asked.set()
+            release.wait(30)
+            return {}
+    started = time.monotonic()
+    with pytest.raises(Cancelled):
+        hunt("northbank.example", Slow(), cancelled=asked.is_set)
+    release.set()
+    assert time.monotonic() - started < 5
