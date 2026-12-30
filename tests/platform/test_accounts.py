@@ -153,7 +153,8 @@ def test_security_headers_and_limits(admin):
 
 def test_production_refuses_unsafe_settings():
     with pytest.raises(ValueError, match="database password"):
-        Settings(env="production", public_url="https://x.com")
+        Settings(env="production", public_url="https://x.com",
+                 database_url="postgresql+psycopg://phish:phish-hunter-local-only@db/x")
     with pytest.raises(ValueError, match="https"):
         Settings(env="production", database_url="postgresql+psycopg://a:realone@db/x", public_url="http://x.com")
     assert Settings(env="production", database_url="postgresql+psycopg://a:realone@db/x", public_url="https://x.com").cookies_secure

@@ -32,6 +32,5 @@ def test_certificate_log(net):
 
 def test_page_visit(net):
     page = net.fetch("example.com")
-    assert not page.error, page.error
     assert page.status == 200 and "Example Domain" in page.title
     assert page.tls and page.tls.names

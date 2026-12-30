@@ -54,6 +54,15 @@ def is_public(address: str) -> bool:
                                  or ip.is_link_local or ip.is_private or ip.is_unspecified)
 
 
+def _odd_number(host: str) -> bool:
+    """Addresses such as 2130706433 or 0x7f.1, which some systems read as 127.0.0.1 and others do not."""
+    try:
+        ipaddress.ip_address(host.strip("[]"))
+        return False
+    except ValueError:
+        return bool(re.fullmatch(r"[0-9]+|0[xX][0-9a-fA-F]*", host.rstrip(".").rsplit(".", 1)[-1]))
+
+
 @dataclass
 class Tls:
     """The certificate a site presented, or why it was rejected."""
@@ -170,6 +179,8 @@ class SafeClient:
         return [info[4][0] for info in socket.getaddrinfo(host, None, type=socket.SOCK_STREAM)]
 
     def safe_ip(self, host: str) -> str:
+        if _odd_number(host):
+            raise Blocked("numeric address in an unusual form")
         try:
             ips = self.addresses(host)
         except UnicodeError as exc:

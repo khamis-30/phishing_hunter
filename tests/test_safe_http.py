@@ -39,6 +39,13 @@ def test_dangerous_links_are_blocked(url, monkeypatch):
         SafeClient().get(url)
 
 
+@pytest.mark.parametrize("host", ["2130706433", "0x7f.1", "127.1", "0177.0.0.1", "1.1.1.0x1."])
+def test_unusual_number_forms_are_refused_without_a_lookup(host, monkeypatch):
+    monkeypatch.setattr(SafeClient, "addresses", lambda self, h: pytest.fail("looked up"))
+    with pytest.raises(Blocked):
+        SafeClient().safe_ip(host)
+
+
 def test_one_private_answer_among_public_ones_blocks_the_host(monkeypatch):
     client = SafeClient()
     monkeypatch.setattr(client, "addresses", lambda host: ["1.1.1.1", "10.0.0.5"])
