@@ -149,7 +149,7 @@ export default function Bgp() {
                 <TabsList><TabsTrigger value="events">Routing events</TabsTrigger><TabsTrigger value="updates">Ordinary updates</TabsTrigger></TabsList>
                 <TabsContent value="events" className="pt-4">
                   <FilterBar filters={filters} show={['q', 'category', 'severity', 'assertion', 'ongoing', 'days']} categories={[...ROUTING]} />
-                  <Card><EventTable filters={filters} fixed={{ category: [...ROUTING] }} health={events} what="Routing events" /></Card>
+                  <Card><EventTable filters={filters} fixed={{ category: [...ROUTING] }} health={events} what="Routing event data" /></Card>
                 </TabsContent>
                 <TabsContent value="updates" className="pt-4"><Card><Updates /></Card></TabsContent>
               </Tabs>

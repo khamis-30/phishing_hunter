@@ -6,7 +6,7 @@ import { DAYS, eventParams, FilterBar, Lifecycle, useFilters } from '@/component
 import { Button, Card, CardBody, CardHeader, Select, Table, Td, Th } from '@/components/ui'
 import { GROUPS, RAMP, steps, WorldMap, type Selection } from '@/components/world-map'
 import { useApi } from '@/lib/api'
-import { CATEGORY, number, when, words } from '@/lib/format'
+import { country, CATEGORY, number, when, words } from '@/lib/format'
 import type { Category, MapData, TimelineRow } from '@/lib/types'
 
 type Shade = 'events' | 'affected' | 'origin_infrastructure' | 'targeted' | 'indicators'
@@ -60,7 +60,7 @@ export default function ThreatMap() {
         <Card className="flex max-h-[70vh] flex-col">
           {selection ? (
             <>
-              <CardHeader title={names.get(selection.country) ?? selection.country} note={`${number(inCountry.length)} events in this selection`} action={<Button size="sm" variant="ghost" onClick={() => setSelection(null)}>Close</Button>} />
+              <CardHeader title={names.get(selection.country) ?? country(selection.country)} note={`${number(inCountry.length)} events in this selection`} action={<Button size="sm" variant="ghost" onClick={() => setSelection(null)}>Close</Button>} />
               <ul className="divide-y divide-border/60 overflow-y-auto">
                 {inCountry.map((e) => (
                   <li key={e.id} className="px-4 py-2.5">

@@ -135,18 +135,19 @@ class NewWatch(BaseModel):
 @router.get("/watches")
 def watches(user: CurrentUser, db: Db) -> list[dict[str, Any]]:
     known = {str(p.prefix): p for p in db.scalars(select(NetworkPrefix))}
-    counts = {
-        str(p): (n, last)
-        for p, n, last in db.execute(
-            select(BgpUpdate.prefix, func.count(), func.max(BgpUpdate.at))
-            .where(BgpUpdate.at >= datetime.now(UTC) - timedelta(hours=24))
-            .group_by(BgpUpdate.prefix)
-        )
-    }
     out = []
     for w in db.scalars(select(Watch).order_by(Watch.id)):
         p = known.get(w.value)
-        n, last = counts.get(w.value, (0, None)) if w.kind == "prefix" else (None, None)
+        mine = (
+            BgpUpdate.prefix.op("<<=")(w.value)
+            if w.kind == "prefix"
+            else BgpUpdate.origin_asn == ripe.parse_asn(w.value)
+        )
+        n, last = db.execute(
+            select(func.count(), func.max(BgpUpdate.at)).where(
+                mine, BgpUpdate.at >= datetime.now(UTC) - timedelta(hours=24)
+            )
+        ).one()
         out.append(
             {"id": w.id, "kind": w.kind, "value": w.value, "label": w.label, "origins": p.origins if p else [],
              "rpki_status": p.rpki_status if p else None, "rpki_checked_at": p.rpki_checked_at if p else None,

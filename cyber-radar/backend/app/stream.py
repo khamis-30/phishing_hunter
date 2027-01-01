@@ -212,7 +212,21 @@ class KnownOrigins:
         return max(covering, default=(0, []))[1]
 
 
-def load_watches() -> tuple[list[dict[str, Any]], KnownOrigins]:
+@dataclass
+class Followed:
+    """RIS Live sends whole messages, and one message can announce networks nobody asked for."""
+
+    networks: list[Any]
+    asns: set[int]
+
+    def wants(self, u: Update) -> bool:
+        net = ipaddress.ip_network(u.prefix)
+        return u.origin in self.asns or any(
+            n.version == net.version and net.subnet_of(n) for n in self.networks
+        )
+
+
+def load_watches() -> tuple[list[dict[str, Any]], KnownOrigins, Followed]:
     with session_scope() as db:
         watches = db.scalars(select(Watch)).all()
         origins = KnownOrigins(
@@ -224,11 +238,15 @@ def load_watches() -> tuple[list[dict[str, Any]], KnownOrigins]:
         else {"path": f"{ripe.parse_asn(w.value)}$", "type": "UPDATE"}
         for w in watches
     ]
-    return subscriptions, origins
+    followed = Followed(
+        [ipaddress.ip_network(w.value) for w in watches if w.kind == "prefix"],
+        {ripe.parse_asn(w.value) for w in watches if w.kind == "asn"},
+    )
+    return subscriptions, origins, followed
 
 
 async def session(stop: asyncio.Event) -> None:
-    subscriptions, origins = await asyncio.to_thread(load_watches)
+    subscriptions, origins, followed = await asyncio.to_thread(load_watches)
     await asyncio.to_thread(get_redis().delete, RELOAD_KEY)
     if not subscriptions:
         await asyncio.to_thread(set_health, "ok", "Nothing to follow: the watch list is empty", 0, True)
@@ -251,7 +269,7 @@ async def session(stop: asyncio.Event) -> None:
                 message = {}
             if message.get("type") == "ris_error":
                 raise RuntimeError("RIS Live refused the request")
-            for u in parse(message):
+            for u in filter(followed.wants, parse(message)):
                 buffer.append(u)
                 expected = origins.expected(u.prefix)
                 if peers := watcher.observe(u, expected):
@@ -267,7 +285,7 @@ async def session(stop: asyncio.Event) -> None:
                 await asyncio.to_thread(set_health, "ok", "", total, True)
                 if await asyncio.to_thread(get_redis().get, RELOAD_KEY):
                     return
-                _, origins = await asyncio.to_thread(load_watches)
+                _, origins, followed = await asyncio.to_thread(load_watches)
         if buffer:
             await asyncio.to_thread(save, buffer)
 

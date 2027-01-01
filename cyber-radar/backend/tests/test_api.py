@@ -231,6 +231,15 @@ def test_watch_list(make_user, web):
     assert client.delete(f"{V1}/bgp/watches/{added.json()['id']}").status_code == 204
 
 
+def test_watch_counts_more_specific_routes(make_user, web):
+    from app.stream import parse, save
+    from tests.payloads import ris_message
+
+    save(parse(ris_message("1", "192.0.2.1", 3333, "193.0.4.0/24")))
+    rows = {w["value"]: w["updates_24h"] for w in make_user().get(f"{V1}/bgp/watches").json()}
+    assert rows["193.0.0.0/21"] == 1 and sum(rows.values()) == 1
+
+
 def test_network_pages(loaded, make_user):
     client = make_user()
     d = client.get(f"{V1}/bgp/asn/64510").json()

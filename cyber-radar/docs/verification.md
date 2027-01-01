@@ -6,9 +6,12 @@ State on 1 January 2027.
 
 | What | How |
 |---|---|
-| Backend | 126 automated tests: every provider module, duplicates, change history, workers, API, WebSocket, roles, organization separation, correlation, anomalies, reports |
+| Backend | 131 automated tests: every provider module, duplicates, change history, workers, API, WebSocket, roles, organization separation, correlation, anomalies, reports |
 | Interface | Type check, lint and unit tests, and every page opened in a real browser at desktop and phone width. Sign-in, search, filters, notes, status, exports, watch list and settings were clicked through |
-| Local Docker stack | All services start healthy. Workers collected 1,883 exploited vulnerabilities and 240 advisories from CISA's official GitHub repositories |
+| Local Docker stack | All services start healthy |
+| CISA | Real data: 1,883 exploited vulnerabilities, 240 advisories and the alert feed from cisa.gov |
+| RIPE RIS | Real data: origins and RPKI state of the watched networks, their update activity, and routing visibility of 231 countries |
+| RIPE RIS Live | Real updates received and stored over the live stream |
 | Production stack | Started with HTTPS, using a local certificate for `localhost` |
 | Backup and restore | Both commands in the deployment guide |
 

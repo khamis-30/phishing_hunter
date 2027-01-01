@@ -10,6 +10,10 @@ Cyber Radar collects public threat intelligence from six sources, puts it into o
 | **Frontend** | React, TypeScript, Tailwind CSS, Radix UI (shadcn style), MapLibre, Recharts |
 | **Sources** | Cloudflare Radar, RIPE RIS, RIPE RIS Live, CISA, AlienVault OTX, AbuseIPDB |
 
+![Overview page with real CISA data](docs/images/overview.png)
+
+![BGP page with real RIPE data](docs/images/bgp.png)
+
 ## Run it
 
 You need [Docker Desktop](https://www.docker.com/products/docker-desktop/).

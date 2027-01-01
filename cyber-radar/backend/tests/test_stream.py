@@ -1,4 +1,5 @@
 import asyncio
+import ipaddress
 import json
 from datetime import timedelta
 
@@ -9,7 +10,7 @@ from sqlalchemy import func, select
 from app import pipeline, stream
 from app.db import session_scope
 from app.models import BgpUpdate, IntelEvent, ProviderHealth
-from app.stream import KnownOrigins, OriginWatcher, parse
+from app.stream import Followed, KnownOrigins, OriginWatcher, parse
 from tests.payloads import ris_message
 
 
@@ -43,6 +44,16 @@ def test_more_specific_uses_covering_prefix():
     known = KnownOrigins({"193.0.0.0/16": [1], "193.0.0.0/21": [3333]})
     assert known.expected("193.0.0.0/24") == [3333]
     assert known.expected("8.8.8.0/24") == [] and known.expected("2001:db8::/32") == []
+
+
+def test_only_watched_networks_are_kept():
+    followed = Followed([ipaddress.ip_network("193.0.0.0/21")], {1205})
+
+    def wants(prefix, origin=64999):
+        return followed.wants(parse(ris_message("1", "192.0.2.1", origin, prefix))[0])
+
+    assert wants("193.0.0.0/21") and wants("193.0.4.0/24") and wants("140.78.0.0/16", 1205)
+    assert not wants("193.0.0.0/16") and not wants("8.8.8.0/24") and not wants("2001:db8::/32")
 
 
 def test_origin_change_needs_several_peers():
@@ -79,6 +90,7 @@ def test_stream_end_to_end(web, monkeypatch):
         for i in range(3):
             await ws.send(json.dumps(ris_message(f"m{i}", f"192.0.2.{i}", 64999)))
         await ws.send(json.dumps(ris_message("m0", "192.0.2.0", 64999)))  # a repeat after reconnecting
+        await ws.send(json.dumps(ris_message("m9", "192.0.2.0", 64999, "146.112.0.0/16")))  # not watched
         await ws.wait_closed()
 
     async def run():
