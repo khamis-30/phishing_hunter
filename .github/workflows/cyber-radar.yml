@@ -1,0 +1,102 @@
+name: Cyber Radar
+
+on:
+  push:
+    branches: [main]
+    paths: ["cyber-radar/**", ".github/workflows/cyber-radar.yml"]
+  pull_request:
+    paths: ["cyber-radar/**", ".github/workflows/cyber-radar.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cyber-radar-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: cyber-radar
+
+jobs:
+  backend:
+    name: Backend
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env: { POSTGRES_USER: radar, POSTGRES_PASSWORD: radar, POSTGRES_DB: radar_test }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U radar" --health-interval 5s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+    defaults:
+      run:
+        working-directory: cyber-radar/backend
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --frozen
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run mypy
+      - run: uv run pytest
+      - name: Models and migrations agree
+        env: { DATABASE_URL: "postgresql+psycopg://radar:radar@localhost:5432/radar_test" }
+        run: uv run alembic check
+
+  frontend:
+    name: Frontend
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: cyber-radar/frontend
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: npm, cache-dependency-path: cyber-radar/frontend/package-lock.json }
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+
+  docker:
+    name: Docker stack
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - run: cp .env.example .env
+      - run: docker compose up --build --wait --wait-timeout 240
+      - name: Sign in and read data that a worker collected
+        run: python3 deploy/smoke.py
+      - name: Production file is valid
+        run: DOMAIN=example.com ADMIN_EMAIL=a@example.com POSTGRES_PASSWORD=x docker compose -f compose.yaml -f compose.prod.yaml config --quiet
+      - if: always()
+        run: docker compose ps -a && docker compose logs --tail 80
+
+  # Calls the real keyless services. A failure here can mean that a provider is down.
+  live:
+    name: Real providers
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: cyber-radar/backend
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env: { POSTGRES_USER: radar, POSTGRES_PASSWORD: radar, POSTGRES_DB: radar_test }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U radar" --health-interval 5s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --frozen
+      - run: uv run pytest -m live -v
