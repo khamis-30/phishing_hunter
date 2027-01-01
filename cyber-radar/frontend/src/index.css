@@ -1,0 +1,42 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'IBM Plex Sans', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --color-background: #0a101c;
+  --color-sidebar: #0d1524;
+  --color-card: #111a2b;
+  --color-raised: #18233a;
+  --color-border: #223049;
+  --color-input: #2c3c5a;
+  --color-foreground: #e6ebf3;
+  --color-muted: #98a5ba;
+  --color-primary: #338ced;
+  --color-primary-strong: #2370cd;
+  --color-good: #0aac23;
+  --color-warning: #fbb315;
+  --color-serious: #f18a59;
+  --color-critical: #f0605f;
+}
+
+@layer base {
+  * { border-color: var(--color-border); }
+  html { color-scheme: dark; }
+  body { @apply bg-background text-foreground font-sans text-sm antialiased; }
+  button:not(:disabled), select:not(:disabled) { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation: none !important; transition: none !important; }
+}
+
+.maplibregl-ctrl-group { background: var(--color-raised) !important; border: 1px solid var(--color-border); }
+.maplibregl-ctrl-group button + button { border-top-color: var(--color-border) !important; }
+.maplibregl-ctrl-group button span { filter: invert(0.9); }
+.maplibregl-canvas:focus-visible { outline-offset: -2px; }
+
+/* Wide tables scroll inside their card instead of stretching the page. */
+.grid > * {
+  min-width: 0;
+}
