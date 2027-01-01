@@ -54,7 +54,7 @@ A failure in one dataset is recorded in `provider_health` and does not stop the 
 | Seasonal | Same hour on earlier days | Traffic and attack activity |
 | Level change | The latest 6 points against the 72 before them | Slow shifts |
 
-A finding needs 4 standard deviations **and** a change of 20%. Both can be changed in Settings. Points already flagged are left out of later baselines.
+A finding needs 4 standard deviations **and** a change of 20%. Routing series also need at least 20 more or fewer updates in an hour, because quiet networks vary a lot in percent. Both can be changed in Settings. Points already flagged are left out of later baselines.
 
 ## Confidence of indicators
 

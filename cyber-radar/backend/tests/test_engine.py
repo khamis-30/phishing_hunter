@@ -201,3 +201,16 @@ def test_anomaly_findings_show_everything(web):
         event = db.get_one(IntelEvent, f.event_id)
         assert event.severity in ("low", "medium") and "not evidence of an attack" in event.description
     assert payloads.NOW - f.at == timedelta(hours=12)
+
+
+@pytest.mark.parametrize(("fewest", "found"), [(0, True), (20, False)])
+def test_a_few_extra_updates_are_not_a_finding(web, monkeypatch, fewest, found):
+    answer = payloads.ripe_answer("bgp-update-activity", {"resource": "x"})
+    for i, row in enumerate(answer["data"]["updates"]):
+        row["announcements"] = 10 if i == 324 else 2 + i % 2
+        row["withdrawals"] = 0
+    monkeypatch.setattr(payloads, "ripe_answer", lambda *_: answer)
+    monkeypatch.setattr("app.engine.anomalies.FEWEST_UPDATES", fewest)
+    pipeline.collect("ripe_ris", "update_activity")
+    with session_scope() as db:
+        assert bool(db.scalar(select(func.count(AnomalyFinding.id)))) is found

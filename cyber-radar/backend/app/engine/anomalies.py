@@ -27,6 +27,7 @@ METHODS = {
     "seasonal": "Seasonal baseline: compared with the same hour on earlier days",
     "shift": "Level change: mean of the latest points compared with the mean before them",
 }
+FEWEST_UPDATES = 20
 RHYTHM = ("cf.layer3", "cf.layer7", "cf.http", "cf.dns", "cf.bots")
 
 
@@ -111,6 +112,9 @@ def analyze_series(db: Session, series: Series, t: Thresholds) -> Stored:
         points.pop()
     recent = 7 if series.interval_seconds >= 86400 else 48
     findings = detect(points, t, series.key in RHYTHM, recent)
+    if series.key.startswith("ripe.updates."):
+        # A quiet prefix going from 2 updates an hour to 10 is routine, however many deviations that is.
+        findings = [f for f in findings if abs(f.difference) >= FEWEST_UPDATES]
     for group in _group(findings, interval * 3):
         peak = max(group, key=lambda f: abs(f.score))
         direction = "rise" if peak.score > 0 else "drop"
